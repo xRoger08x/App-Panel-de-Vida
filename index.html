@@ -49,6 +49,9 @@ h2{font:400 22px var(--serif);margin:0 0 10px;display:flex;flex-wrap:wrap;justif
 .hh{width:48px;flex:none}.dh{margin:10px 0 2px;font-weight:600}.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.cg b{text-align:center;font-size:11px;font-weight:400}
 .cd{aspect-ratio:1;min-height:36px;padding:2px;border-radius:10px;position:relative;display:flex;justify-content:center}.cd i{position:absolute;bottom:2px;left:0;right:0;font-style:normal;font-size:10px;font-weight:700;color:var(--acc)}
 .cd.sel{background:var(--acc);color:var(--bg);border-color:var(--acc)}.cd.sel i{color:inherit}.cd.t{border:2px solid var(--acc)}code{font-size:12px}ol{padding-left:18px}
+.tabs{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}.tabs a{padding:7px 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:inherit;background:var(--card)}.tabs a[aria-current=page]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+[hidden]{display:none!important}#t-fei{grid-column:1/-1}.btn{display:inline-block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:inherit}.btn:hover{border-color:var(--acc)}
+.feina{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}.fl{display:flex;gap:12px;flex-wrap:wrap;width:100%}.fl label{display:flex;gap:4px;align-items:center}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(560px,94vw)}dialog::backdrop{background:#0008}
 textarea{width:100%;height:200px;font:12px ui-monospace,monospace}
 footer{margin-top:20px;color:var(--mute);font-size:13px}.msg{color:var(--warn);font-size:13px;min-height:18px}
@@ -61,6 +64,8 @@ footer{margin-top:20px;color:var(--mute);font-size:13px}.msg{color:var(--warn);f
  <div><h1 id="hi"></h1><p class="sub" id="date"></p></div>
  <div class="row"><button id="gb" data-a="cc" title="Sincronizar con Google (calendario y Drive)">☁ Conectar</button><button id="tema" title="Cambiar tema"></button><button class="p" data-a="datos">Datos</button></div>
 </header>
+<nav class="tabs" aria-label="Secciones"><a href="#vida" id="tb-vida">Panel de vida</a><a href="#tresoreria" id="tb-tres">Tresoreria</a></nav>
+<div id="v-vida">
 <div class="qa"><input id="qin" placeholder="Añadir rápido: g 12,5 comida cena · t llamar al gestor @viernes" aria-label="Añadir rápido"><button class="p" data-a="qa">Añadir</button></div>
 <details class="mut"><summary>Cómo añadir rápido</summary>g gasto · t tarea (@hoy, @mañana, @25/12, @viernes) · e entreno (e fuerza 45) · p páginas · s horas dormidas</details><p class="msg" id="qm" role="status"></p>
 <div id="aviso"></div>
@@ -69,6 +74,12 @@ footer{margin-top:20px;color:var(--mute);font-size:13px}.msg{color:var(--warn);f
  <section id="s-tar" aria-label="Tareas"></section><section id="s-cal" aria-label="Calendario"></section><section id="s-hab" aria-label="Hábitos"></section><section id="s-din" aria-label="Dinero"></section>
  <section id="s-sue" aria-label="Sueño"></section>
  <section id="s-lec" aria-label="Lectura"></section><section id="s-ent" aria-label="Entrenos"></section>
+</div>
+</div>
+<div id="v-tres" hidden>
+<div id="tav"></div>
+<div class="strip" id="tstrip"></div>
+<div class="grid"><section id="t-rev" aria-label="Revisió fixa"></section><section id="t-lnk" aria-label="Enllaços"></section><section id="t-fei" aria-label="Feines"></section></div>
 </div>
 <footer id="foot"></footer>
 </main>
@@ -91,13 +102,18 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const TD=()=>dk(new Date()),uid=()=>Math.random().toString(36).slice(2,9),f1=(n,d=0)=>Number(n).toLocaleString('es-ES',{maximumFractionDigits:d});
 const DIAS=['L','M','X','J','V','S','D'];
-const def=()=>({v:1,nombre:'Roger',tema:'auto',exportado:null,tareas:[],entrenos:[],metaEnt:3,
+const def=()=>({v:1,nombre:'Roger',tema:'auto',exportado:null,tareas:[],entrenos:[],metaEnt:3,tres:{ini:TD(),rev:{},links:[],feines:[]},
  habitos:['Dormir antes de las 23:30','Leer 20 minutos','Entrenar','Móvil fuera de la cama'].map(n=>({id:uid(),n,d:{}})),
  dinero:{pres:{Comida:300,Casa:600,Transporte:80,Ocio:150,Otros:100},gastos:[]},
  
  sueno:{meta:8,h:{}},lectura:{meta:20,libros:[],log:{}},
  cal:{gid:'',oc:{},no:{},cs:[],vista:'lista',sync:0,evs:[]}});
 const nz=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,+v||0])),str=x=>typeof x==='string';
+function normTres(o){o=o&&typeof o==='object'?o:{};const ok=u=>/^https?:\/\//i.test(u),rv={};
+ Object.entries(o.rev&&typeof o.rev==='object'?o.rev:{}).forEach(([d,R])=>{if(/^\d{4}-\d\d-\d\d$/.test(d)&&R&&typeof R==='object')rv[d]=Object.fromEntries(Object.entries(R).filter(([k,v])=>v===0||v===1))});
+ return{ini:str(o.ini)?o.ini:TD(),rev:rv,
+ links:(Array.isArray(o.links)?o.links:[]).filter(l=>l&&str(l.u)&&ok(l.u)).map(l=>({id:String(l.id||uid()),n:String(l.n||'Enllaç'),u:l.u})),
+ feines:(Array.isArray(o.feines)?o.feines:[]).filter(x=>x&&str(x.id)&&str(x.n)).map(x=>({id:x.id,tipus:str(x.tipus)?x.tipus:'',tl:str(x.tl)?x.tl:'',n:x.n,f:str(x.f)?x.f:TD(),u:str(x.u)&&ok(x.u)?x.u:'',pas:(Array.isArray(x.pas)?x.pas:[]).filter(p=>p&&str(p.t)).map(p=>({t:p.t,o:p.o?1:0,st:[1,2].includes(p.st)?p.st:0}))}))}}
 const norm=o=>{const D=def(),r={...D,...o};r.dinero={...D.dinero,...o.dinero};r.sueno={...D.sueno,...o.sueno};r.lectura={...D.lectura,...o.lectura};['habitos','tareas','entrenos'].forEach(k=>{if(!Array.isArray(r[k]))r[k]=[]});
  r.sueno.meta=+r.sueno.meta||8;r.lectura.meta=+r.lectura.meta||20;r.metaEnt=+r.metaEnt||3;if(!['auto','light','dark'].includes(r.tema))r.tema='auto';r.nombre=str(r.nombre)?r.nombre:'';r.mod=+r.mod||0;
  r.habitos=r.habitos.filter(h=>h&&str(h.id)&&str(h.n)).map(h=>({...h,d:h.d&&typeof h.d==='object'?h.d:{}}));
@@ -107,7 +123,7 @@ const norm=o=>{const D=def(),r={...D,...o};r.dinero={...D.dinero,...o.dinero};r.
  r.dinero.gastos=(Array.isArray(r.dinero.gastos)?r.dinero.gastos:[]).filter(g=>g&&str(g.id)&&str(g.f)).map(g=>({...g,c:String(g.c||''),n:String(g.n||''),i:+g.i||0}));
  r.sueno.h=nz(r.sueno.h);r.lectura.log=nz(r.lectura.log);
  r.lectura.libros=(Array.isArray(r.lectura.libros)?r.lectura.libros:[]).filter(b=>b&&str(b.id)).map(b=>({...b,n:String(b.n||''),t:+b.t||1,l:+b.l||0}));
- const c=o.cal||{};r.cal={gid:str(c.gid)?c.gid:'',oc:c.oc&&typeof c.oc==='object'?c.oc:{},vista:['lista','mes'].includes(c.vista)?c.vista:'lista',sync:+c.sync||0,no:c.no&&typeof c.no==='object'?c.no:{},cs:(Array.isArray(c.cs)?c.cs:[]).filter(x=>x&&str(x.id)).map(x=>({id:x.id,n:String(x.n||x.id),p:!!x.p})),evs:(Array.isArray(c.evs)?c.evs:[]).filter(e=>e&&str(e.id)&&str(e.s)).map(e=>({id:e.id,t:String(e.t||''),s:e.s,f:str(e.f)?e.f:e.s,h:str(e.h)?e.h:'',k:str(e.k)?e.k:'',c:str(e.c)?e.c:''}))};return r};
+ r.tres=normTres(o.tres);const c=o.cal||{};r.cal={gid:str(c.gid)?c.gid:'',oc:c.oc&&typeof c.oc==='object'?c.oc:{},vista:['lista','mes'].includes(c.vista)?c.vista:'lista',sync:+c.sync||0,no:c.no&&typeof c.no==='object'?c.no:{},cs:(Array.isArray(c.cs)?c.cs:[]).filter(x=>x&&str(x.id)).map(x=>({id:x.id,n:String(x.n||x.id),p:!!x.p})),evs:(Array.isArray(c.evs)?c.evs:[]).filter(e=>e&&str(e.id)&&str(e.s)).map(e=>({id:e.id,t:String(e.t||''),s:e.s,f:str(e.f)?e.f:e.s,h:str(e.h)?e.h:'',k:str(e.k)?e.k:'',c:str(e.c)?e.c:''}))};return r};
 let S=def(),mes=TD().slice(0,7),saveFail=false;
 try{const r=localStorage.getItem(K);if(r)S=norm(JSON.parse(r))}catch(e){}
 const snap=()=>JSON.stringify({...S,mod:0,cal:{...S.cal,evs:0,sync:0}});let _snap=snap();
@@ -216,7 +232,7 @@ function cal(){const C=S.cal,hoy=TD(),ev=d=>C.evs.filter(e=>vis(e)&&e.s<=d&&d<=e
  (oc.length?`<details><summary>Ocultos del panel (${oc.length})</summary>${oc.map(e=>`<div class="row mut"><span class="g">${esc(e.t)} · ${fm(e.s)}</span><button data-a="cr" data-id="${esc(e.id)}">Restaurar</button></div>`).join('')}</details>`:'')+
  (C.cs.length?`<details><summary>Calendarios incluidos (${C.cs.filter(x=>!C.no[x.id]).length}/${C.cs.length})</summary>${C.cs.map(x=>`<label class="row"><input type="checkbox" data-a="ck" data-k="${esc(x.id)}" ${C.no[x.id]?'':'checked'}> <span class="g">${esc(x.n)}</span></label>`).join('')}</details>`:'')+`<details><summary>Configurar la conexión con Google</summary><ol class="mut"><li>En console.cloud.google.com crea un proyecto y activa «Google Calendar API».</li><li>Pantalla de consentimiento OAuth: tipo Externo, y añade tu cuenta como usuario de prueba.</li><li>Credenciales → ID de cliente de OAuth → Aplicación web, con origen JavaScript autorizado <code>http://localhost:8000</code>.</li><li>Pega aquí el ID de cliente:</li></ol><input id="gid" data-a="gid" value="${esc(C.gid)}" placeholder="xxxx.apps.googleusercontent.com" aria-label="Client ID de Google" style="width:100%"><p class="mut">Abre el panel con <code>python3 -m http.server 8000</code> desde su carpeta y entra en <code>http://localhost:8000/panel-de-vida.html</code>. Allí los datos son aparte: pásalos con «Datos».</p></details>`}
 function aviso(){const u=[];abiertas().forEach(x=>{if(x.c&&dd(x.c)<=2)u.push({d:dd(x.c),t:x.n,h:'s-tar'})});
- u.sort((a,b)=>a.d-b.d);document.title=(u.length?`(${u.length}) `:'')+'Panel de vida';
+ u.sort((a,b)=>a.d-b.d);if(view!=='tres')document.title=(u.length?`(${u.length}) `:'')+'Panel de vida';
  const w=d=>d<0?`vencida hace ${-d} ${d===-1?'día':'días'}`:d===0?'vence hoy':d===1?'vence mañana':`vence en ${d} días`;
  $('#aviso').innerHTML=u.length?`<div class="aviso"><b>Vence pronto</b>`+u.slice(0,5).map(x=>`<a href="#${x.h}">${esc(x.t)} · <span class="${x.d<=0?'late':''}">${w(x.d)}</span></a>`).join('')+(u.length>5?`<span class="mut">y ${u.length-5} más</span>`:'')+`</div>`:''}
 function pdate(s){s=s.toLowerCase().replace('mañana','manana');const t=new Date();if(s==='hoy')return dk(t);if(s==='manana')return dk(addD(t,1));
@@ -230,7 +246,7 @@ function quick(q){const m=q.trim().match(/^(\S+)\s+(.+)$/);if(!m)return[0,'Escri
  if(k==='p'){const n=Math.round(num(r)),b=S.lectura.libros.find(y=>y.l<y.t);if(!(n>0))return[0,'Ejemplo: p 20'];if(!b)return[0,'Añade antes un libro en Lectura'];const re=Math.min(n,b.t-b.l);b.l+=re;S.lectura.log[TD()]=(S.lectura.log[TD()]||0)+re;lec();return[1,`${re} páginas de ${b.n}`]}
  if(k==='s'){const h=num(r);if(!(h>=0&&h<=16))return[0,'Ejemplo: s 7,5'];S.sueno.h[TD()]=h;sue();return[1,`Anoche: ${f1(h,2)} h`]}
  return[0,'Empieza por g, t, e, p o s']}
-function resumen(){aviso();gb();const t=TD(),n=S.habitos.length,hd=S.habitos.filter(h=>h.d[t]).length,cm=TD().slice(0,7),g=gastoMes(cm),tot=totM(cm),sp=sum(g.map(x=>x.i)),r=ritmo(cm),
+function resumen(){aviso();gb();TR.resumen();const t=TD(),n=S.habitos.length,hd=S.habitos.filter(h=>h.d[t]).length,cm=TD().slice(0,7),g=gastoMes(cm),tot=totM(cm),sp=sum(g.map(x=>x.i)),r=ritmo(cm),
  l=S.sueno.h[t],D=sueno7(),v=D.map(d=>S.sueno.h[d]).filter(x=>x>0),av=v.length?sum(v)/v.length:0,pg=S.lectura.log[t]||0,
  over=tot&&(sp>tot||sp/tot>r+.05);
  const it=(h,b,s,w,k)=>`<a class="st ${w}" href="#${h}"><small>${k}</small><b>${b}</b><span>${s}</span></a>`;
@@ -246,7 +262,73 @@ function resumen(){aviso();gb();const t=TD(),n=S.habitos.length,hd=S.habitos.fil
  const ex=S.exportado?Math.floor((Date.now()-S.exportado)/864e5):null;
  $('#foot').textContent=(saveFail?'Este navegador no deja guardar aquí: usa «Datos» para descargar una copia. ':'Guardado en este navegador. '+(dmsg?dmsg+' ':''))+(ex==null?'Aún no has exportado una copia.':ex?`Última copia hace ${ex} días.`:'Copia exportada hoy.')+(ex==null||ex>7?' Conviene exportar una copia.':'')}
 function tema(){document.documentElement.dataset.t=S.tema==='auto'?'':S.tema;$('#tema').textContent={auto:'Tema: auto',light:'Tema: claro',dark:'Tema: oscuro'}[S.tema]}
-function all(){tema();tar();cal();hab();din();sue();lec();ent();resumen()}
+// ================= TRESORERIA (segona pàgina del mateix panell) =================
+const TR=(()=>{
+const DS=['dg','dl','dm','dc','dj','dv','ds'],okU=u=>/^https?:\/\//i.test(u),fm=d=>d.slice(8)+'/'+d.slice(5,7),lab=d=>DS[new Date(d+'T12:00').getDay()]+' '+fm(d),tr=()=>S.tres;
+const TF=['Si falta cobrament: moure la targeta de Trello a «Pendent pagaments externs»',1];
+const T={ajunt:{n:'Actuació nova de l’Ajuntament',p:[['Actualitzar Trello'],['Fer el pressupost i enviar el PDF al correu de contacte'],['L’Ajuntament dona un expedient'],['Fer la factura amb aquest expedient'],['Pujar la factura al B2BRouter'],['Fer seguiment'],['Tenir la factura dels músics i pagar'],TF]},
+ act:{n:'Actuació',flags:{mus:'Músics',rem:'Remunerada',des:'Despesa'}},
+ soci:{n:'Pagament de soci',p:[['Pagament Socis (Excel)'],['Comptabilitat 2026 o 2027'],['Si és en metàl·lic: actualitzar metàl·lic',1]]},
+ diners:{n:'Entrada o sortida de diners (no soci)',p:[['Comptabilitat'],['Si és una subvenció: apuntar-ho a Trello',1]]},
+ transf:{n:'Revisar transferències',p:[['Trello: mirar els recordatoris (què està fet i què no)'],['2026 Revisió Moviments Bancaris']]},
+ factura:{n:'Arxivar factures',p:[['Trello: mirar les factures digitals pendents d’arxivar (pagades i no pagades)'],['Relació despeses'],['Comptabilitat (apuntar les factures)']]}};
+const AP={mus:[['Tenir la factura dels músics i pagar']],rem:[['Fer pressupost o factura (segons toqui)']],des:[['Apuntar a l’Excel Pagament Socis'],['Pagar el que toqui als organitzadors'],['Demanar factura (si és un sopar: concepte «participació a l’acte», no el sopar)']]};
+const isRev=d=>d.getDay()===1||d.getDay()===4;
+const sched=()=>{for(let i=0;i<7;i++){const x=addD(new Date(),-i);if(isRev(x))return dk(x)}};
+const prevSched=k=>{for(let i=1;i<8;i++){const x=addD(new Date(k+'T12:00'),-i);if(isRev(x))return dk(x)}};
+const nextSched=()=>{for(let i=1;i<8;i++){const x=addD(new Date(),i);if(isRev(x))return dk(x)}};
+// Revisió fixa condicional: Sí/No decideixen quins passos surten
+const tk=(k,t,l,n)=>({y:'t',k,t,l:l||0,n}),qn=(k,t,l)=>({y:'q',k,t,l:l||0});
+const nodes=R=>{const n=[qn('banc','Entrar al banc: hi ha alguna cosa nova?')];
+ if(R.banc===1){n.push(qn('soci','És d’un soci?',1));
+  if(R.soci===1){n.push(tk('s_soc','Revisar Excel Pagament Socis',2),tk('s_con','Revisar Excel Comptabilitat 2026 o 2027',2),qn('met','És en metàl·lic?',2));if(R.met===1)n.push(tk('s_met','Actualitzar metàl·lic',3))}
+  if(R.soci===0)n.push(tk('n_con','Revisar Excel Comptabilitat 2026 o 2027',2,'Si són subvencions, apunta-ho a Trello'))}
+ n.push(tk('efec','Mirar si t’han pagat en efectiu'),tk('trel','Entrar a Trello per mirar novetats'),qn('fact','Hi ha factures pendents d’arxivar? (són en una targeta de Trello)'));
+ if(R.fact===1)n.push(tk('f_rel','Revisar Excel Relació despeses',1),tk('f_con','Revisar Excel Comptabilitat per apuntar les factures arribades',1));return n};
+const sat=(R,x)=>x.y==='t'?R[x.k]===1:(R[x.k]===0||R[x.k]===1),revOk=k=>{const R=tr().rev[k]||{};return nodes(R).every(x=>sat(R,x))};
+const done=x=>x.pas.length>0&&x.pas.every(p=>p.st),age=x=>Math.round((new Date(TD()+'T00:00')-new Date(x.f+'T00:00'))/864e5);
+function rev(){const c=sched(),R=tr().rev[c]||{},ok=revOk(c),p=prevSched(c),pm=p>=tr().ini&&!revOk(p);
+ $('#t-rev').innerHTML=`<h2>Revisió fixa <span class="mut">dilluns i dijous</span></h2><p class="mut ${!ok&&c!==TD()?'late':''}">${ok?`Feta (${lab(c)}). Propera: ${lab(nextSched())}.`:c===TD()?`Avui toca (${lab(c)}).`:`Pendent des de ${lab(c)}.`}</p>`+(pm?`<p class="late">La revisió anterior (${lab(p)}) no es va completar.</p>`:'')+
+ nodes(R).map(x=>{const m=`style="margin-left:${x.l*18}px"`;return x.y==='t'?`<div class="row" ${m}><button class="ck ${R[x.k]===1?'on':''}" data-a="T:rt" data-k="${x.k}" aria-pressed="${R[x.k]===1}" aria-label="${esc(x.t)}">${R[x.k]===1?'✓':''}</button><div class="g ${R[x.k]===1?'done':''}">${esc(x.t)}${x.n?` <span class="mut">(${esc(x.n)})</span>`:''}</div></div>`:
+  `<div class="row" ${m}><div class="g">${esc(x.t)}</div><button class="${R[x.k]===1?'p':''}" data-a="T:rq" data-k="${x.k}" data-v="1" aria-pressed="${R[x.k]===1}">Sí</button><button class="${R[x.k]===0?'p':''}" data-a="T:rq" data-k="${x.k}" data-v="0" aria-pressed="${R[x.k]===0}">No</button></div>`}).join('')}
+function lnk(){$('#t-lnk').innerHTML=`<h2>Enllaços</h2>`+(tr().links.length?`<div class="row" style="flex-wrap:wrap">${tr().links.map(l=>`<span class="row" style="margin:0"><a class="btn" href="${esc(l.u)}" target="_blank" rel="noopener noreferrer">${esc(l.n)}</a><button class="x" data-a="T:lx" data-id="${esc(l.id)}" aria-label="Esborrar l’enllaç ${esc(l.n)}">×</button></span>`).join('')}</div>`:'<p class="mut">Afegeix aquí els enllaços a Trello, al banc i als Excels.</p>')+
+ `<div class="form"><input id="tt-ln" placeholder="Nom (Trello, Excel socis…)" aria-label="Nom de l’enllaç"><input id="tt-lu" placeholder="https://…" aria-label="Adreça" inputmode="url"><button data-a="T:la">Afegeix</button></div><p class="msg" id="tt-lm" role="status"></p>`}
+function fei(){const o=tr().feines.filter(x=>!done(x)).sort((a,b)=>a.f.localeCompare(b.f)),dn=tr().feines.filter(done).sort((a,b)=>b.f.localeCompare(a.f)).slice(0,15);
+ const step=(x,p,i)=>`<div class="row"><button class="ck ${p.st===1?'on':''}" data-a="T:fs" data-id="${x.id}" data-i="${i}" aria-pressed="${p.st===1}" aria-label="${esc(p.t)}" ${p.st===2?'disabled':''}>${p.st===1?'✓':''}</button><div class="g ${p.st?'done':''}">${esc(p.t)}${p.st===2?' <span class="mut">(no aplica)</span>':''}</div>${p.o?`<button class="x" data-a="T:fn" data-id="${x.id}" data-i="${i}">${p.st===2?'Desfés':'No aplica'}</button>`:''}</div>`,
+ tit=x=>esc(x.tl||(T[x.tipus]?T[x.tipus].n:x.tipus)),
+ item=x=>{const a=age(x);return`<div class="feina"><div class="row"><div class="g"><b>${esc(x.n)}</b><div class="mut">${tit(x)} · ${fm(x.f)} · <span class="${a>7?'late':''}">${a?`fa ${a} dies`:'avui'}</span> · ${x.pas.filter(p=>p.st).length}/${x.pas.length}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">Trello</a>`:''}</div></div><button class="x" data-a="T:fx" data-id="${x.id}" aria-label="Esborrar ${esc(x.n)}">×</button></div>${x.pas.map((p,i)=>step(x,p,i)).join('')}<div class="form"><input id="tt-cp${x.id}" placeholder="Afegir un pas…" aria-label="Pas extra per a ${esc(x.n)}"><button data-a="T:fp" data-id="${x.id}">Afegeix</button></div></div>`};
+ $('#t-fei').innerHTML=`<h2>Feines pendents <span class="mut">${o.length}</span></h2>`+(o.length?o.map(item).join(''):'<p class="mut">Cap feina pendent. Quan arribi alguna cosa nova, apunta-la aquí sota.</p>')+
+ `<div class="form"><select id="tt-ft" aria-label="Tipus de feina">${Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('')}</select><input id="tt-fn" placeholder="Nom (soci, actuació, factura…)" aria-label="Nom de la feina"><input id="tt-fu" placeholder="Enllaç de la targeta de Trello (opcional)" aria-label="Enllaç de Trello" inputmode="url">
+ <div class="fl" id="tt-fl">${Object.entries(T.act.flags).map(([k,v])=>`<label><input type="checkbox" id="tt-fl-${k}">${v}</label>`).join('')}<span class="mut">(si és actuació: marca què hi ha)</span></div><button class="p" data-a="T:fa">Apunta la feina</button></div><p class="msg" id="tt-fm" role="status"></p>`+
+ (dn.length?`<details><summary>Completades (${dn.length})</summary>${dn.map(x=>`<div class="row mut"><span class="g done">${esc(x.n)} · ${tit(x)} · ${fm(x.f)}</span><button data-a="T:fr" data-id="${x.id}">Reobre</button><button class="x" data-a="T:fx" data-id="${x.id}" aria-label="Esborrar ${esc(x.n)}">×</button></div>`).join('')}</details>`:'')}
+function resumen(){if(!$('#tstrip'))return;const c=sched(),R=tr().rev[c]||{},ok=revOk(c),pend=nodes(R).filter(x=>!sat(R,x)).length,o=tr().feines.filter(x=>!done(x)),ps=o.reduce((n,x)=>n+x.pas.filter(p=>!p.st).length,0),old=o.length?Math.max(...o.map(age)):0,
+ it=(h,b,sb,w,k)=>`<a class="st ${w}" href="#${h}"><small>${k}</small><b>${b}</b><span>${sb}</span></a>`;
+ $('#tstrip').innerHTML=it('t-fei',o.length,o.length?(old>7?`La més antiga: fa ${old} dies`:'Al dia'):'Res pendent',old>7?'warn':o.length?'':'ok','Feines obertes')+it('t-fei',ps,ps?'Passos per fer':'Tot fet',ps?'':'ok','Passos')+it('t-rev',ok?'Feta':c===TD()?'Avui':'Pendent',ok?`Propera ${lab(nextSched())}`:`Falten ${pend} passos`,ok?'ok':c===TD()?'':'warn','Revisió fixa');
+ const u=[];if(!ok)u.push({t:c===TD()?'Avui toca la revisió fixa':`Revisió fixa pendent des de ${lab(c)}`,h:'t-rev',l:c!==TD()});o.filter(x=>age(x)>7).sort((a,b)=>a.f.localeCompare(b.f)).slice(0,4).forEach(x=>u.push({t:`${x.n} · fa ${age(x)} dies`,h:'t-fei',l:1}));
+ $('#tav').innerHTML=u.length?`<div class="aviso"><b>Pendent</b>${u.map(x=>`<a href="#${x.h}"><span class="${x.l?'late':''}">${esc(x.t)}</span></a>`).join('')}</div>`:'';
+ if(view==='tres'){const n=o.length+(ok?0:1);document.title=(n?`(${n}) `:'')+'Tresoreria'}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a^="T:"]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;const a=b.dataset.a.slice(2),id=b.dataset.id,v=s=>$(s).value.trim(),t=tr(),F=()=>t.feines.find(x=>x.id===id),msg=(i,m)=>{const el=$('#'+i);if(el)el.textContent=m};
+ if(a==='rt'){const c=sched(),R=t.rev[c]=t.rev[c]||{},k=b.dataset.k;if(R[k]===1)delete R[k];else R[k]=1;rev()}
+ else if(a==='rq'){const c=sched(),R=t.rev[c]=t.rev[c]||{},k=b.dataset.k,x=+b.dataset.v;if(R[k]===x)delete R[k];else R[k]=x;rev()}
+ else if(a==='fs'){const p=F().pas[+b.dataset.i];if(p.st!==2)p.st=p.st?0:1;fei()}
+ else if(a==='fn'){const p=F().pas[+b.dataset.i];p.st=p.st===2?0:2;fei()}
+ else if(a==='fr'){const p=F().pas.slice().reverse().find(q=>q.st);if(p)p.st=0;fei()}
+ else if(a==='fx'){if(confirm('Vols esborrar aquesta feina?')){t.feines=t.feines.filter(x=>x.id!==id);fei()}}
+ else if(a==='fp'){const x=v('#tt-cp'+id);if(x){F().pas.push({t:x,o:0,st:0});fei();$('#tt-cp'+id).focus()}}
+ else if(a==='fa'){const tp=$('#tt-ft').value,n=v('#tt-fn'),u=v('#tt-fu');if(!n){$('#tt-fn').focus();return}if(u&&!okU(u)){msg('tt-fm','L’enllaç ha de començar per http:// o https://');return}
+  let pas,tl=T[tp].n;if(tp==='act'){const f=Object.keys(T.act.flags).filter(k=>$('#tt-fl-'+k).checked);pas=f.length?f.flatMap(k=>AP[k]).concat([TF]):[['Sense despesa: no cal fer res (confirma que no hi ha cap despesa)']];tl+=f.length?' · '+f.map(k=>T.act.flags[k].toLowerCase()).join(', '):' · sense despesa'}else pas=T[tp].p;
+  t.feines.push({id:uid(),tipus:tp,tl,n,f:TD(),u,pas:pas.map(([x,o])=>({t:x,o:o?1:0,st:0}))});fei();$('#tt-fn').focus()}
+ else if(a==='la'){const n=v('#tt-ln'),u=v('#tt-lu');if(!n||!u){msg('tt-lm','Escriu el nom i l’adreça.');return}if(!okU(u)){msg('tt-lm','L’adreça ha de començar per http:// o https://');return}t.links.push({id:uid(),n,u});lnk()}
+ else if(a==='lx'){t.links=t.links.filter(l=>l.id!==id);lnk()}
+ else return;save();resumen()});
+document.addEventListener('change',e=>{if(e.target.id==='tt-ft')$('#tt-fl').hidden=e.target.value!=='act'});
+return{all(){rev();lnk();fei()},resumen}})();
+let view='vida';
+function route(sc){const h=location.hash;view=(h==='#tresoreria'||h.startsWith('#t-'))?'tres':'vida';$('#v-vida').hidden=view!=='vida';$('#v-tres').hidden=view!=='tres';
+ $('#tb-vida').setAttribute('aria-current',view==='vida'?'page':'false');$('#tb-tres').setAttribute('aria-current',view==='tres'?'page':'false');
+ if(view==='tres')TR.resumen();else aviso();if(sc&&(h==='#tresoreria'||h==='#vida'||!h))scrollTo(0,0)}
+addEventListener('hashchange',()=>route(1));
+function all(){tema();tar();cal();hab();din();sue();lec();ent();TR.all();resumen()}
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
 const json=()=>JSON.stringify(S,null,1);
 function imp(t){try{const o=JSON.parse(t);if(!o||!Array.isArray(o.habitos)||!o.dinero)throw 0;S=norm(o);save();all();$('#nom').value=S.nombre;$('#txt').value=json();$('#msg').textContent='';$('#msg').style.color='var(--ok)';$('#msg').textContent='Datos aplicados.'}catch(e){$('#msg').style.color='var(--warn)';$('#msg').textContent='Ese texto no es una copia válida del panel. Revisa que esté completo.'}}
@@ -305,7 +387,7 @@ setInterval(nuevoDia,6e4);
 document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.form');if(e.key==='Enter'&&f&&e.target.tagName==='INPUT'&&!e.target.closest('dialog')){const b=f.querySelector('button.p')||f.querySelector('button');if(b)b.click()}});
 if(web()&&gidv())gsi().catch(()=>0);
 if('serviceWorker' in navigator&&web())navigator.serviceWorker.register('sw.js').catch(()=>0);
-all();if(gtok)sincronizar();
+all();route();if(gtok)sincronizar();
 </script>
 </body>
 </html>
