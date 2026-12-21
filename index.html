@@ -172,7 +172,7 @@ let tc=null,gtok=null,cmes=TD().slice(0,7),csel=TD();
 const gsi=()=>window.google&&google.accounts?Promise.resolve():new Promise((ok,ko)=>{const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 const cmsg=(m,bad)=>{const e=$('#cm');if(e){e.style.color=bad?'var(--warn)':'var(--ok)';e.textContent=m}},web=()=>location.protocol!=='file:';
 async function gfetch(){if(!gtok)return;const n=new Date(),a=addD(new Date(cmes+'-01T00:00'),-7),b=addD(new Date(cmes+'-01T00:00'),38),mn=a<n?a:n,mx=b>addD(n,14)?b:addD(n,14),B='https://www.googleapis.com/calendar/v3/',H={headers:{Authorization:'Bearer '+gtok}};
- const chk=r=>{if(r.status===401){gtok=null;throw Error('La sesión de Google ha caducado. Pulsa Conectar.')}if(!r.ok)throw Error('Google respondió '+r.status);return r.json()};
+ const chk=r=>{if(r.status===401){gtok=null;localStorage.removeItem('panel-tok');throw Error('La sesión de Google ha caducado. Pulsa Reconectar.')}if(!r.ok)throw Error('Google respondió '+r.status);return r.json()};
  try{const L=await fetch(B+'users/me/calendarList?minAccessRole=reader&maxResults=100',H).then(chk),cs=(L.items||[]).filter(c=>c.selected&&!c.deleted).map(c=>({id:c.id,n:c.summaryOverride||c.summary||c.id,p:!!c.primary})),old=new Set(S.cal.cs.map(c=>c.id));
   cs.forEach(c=>{if(!old.has(c.id)&&/#(holiday|contacts|weather)@/.test(c.id))S.cal.no[c.id]=1});
   const q='/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(mn.toISOString())+'&timeMax='+encodeURIComponent(mx.toISOString()),lo=dk(mn),hi=dk(mx);let fails=0;
@@ -182,10 +182,12 @@ async function gfetch(){if(!gtok)return;const n=new Date(),a=addD(new Date(cmes+
   S.cal.cs=cs;S.cal.evs=[...m.values()].filter(e=>e.s>=dk(addD(n,-60)));S.cal.sync=Date.now();save();cal();resumen();cmsg('Sincronizado con Google (solo lectura).'+(fails?` No se pudieron leer ${fails} calendarios.`:''),fails)}
  catch(e){cal();cmsg(e.message==='Failed to fetch'?'No se pudo contactar con Google. ¿Sin internet?':e.message,1)}}
 const DR='https://www.googleapis.com/drive/v3/files',UP='https://www.googleapis.com/upload/drive/v3/files',DN='panel-de-vida.json';
-let dfid,dok=false,dt,dmsg='';
+let dfid,dok=false,dt,dmsg='',tkt;
+function setTok(t,sec){gtok=t;const e=Date.now()+(+sec||3600)*1000-60000;try{localStorage.setItem('panel-tok',JSON.stringify({t,e}))}catch(x){}clearTimeout(tkt);tkt=setTimeout(()=>{gtok=null;dok=false;dmsg='La sesión de Google ha caducado: pulsa Reconectar.';gb();cal();resumen()},Math.max(1000,e-Date.now()))}
+try{const t=JSON.parse(localStorage.getItem('panel-tok')||'null');if(t&&t.e>Date.now())setTok(t.t,(t.e-Date.now())/1000+60)}catch(e){}
 const dh=()=>({Authorization:'Bearer '+gtok}),hhmm=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-const gb=()=>{const e=$('#gb');if(e)e.textContent=gtok?(dok?'☁ Sincronizado':'☁ …'):'☁ Conectar'};
-const dchk=r=>{if(r.status===401){gtok=null;dok=false;throw Error('La sesión de Google ha caducado. Pulsa Conectar.')}if(r.status===403)throw Error('Sin permiso de Drive: activa la API de Drive en Google Cloud y acepta el permiso.');if(!r.ok)throw Error('Drive respondió '+r.status);return r};
+const gb=()=>{const e=$('#gb');if(e)e.textContent=gtok?(dok?'☁ Sincronizado':'☁ …'):(localStorage.getItem('panel-conn')?'☁ Reconectar':'☁ Conectar')};
+const dchk=r=>{if(r.status===401){gtok=null;dok=false;localStorage.removeItem('panel-tok');throw Error('La sesión de Google ha caducado. Pulsa Reconectar.')}if(r.status===403)throw Error('Sin permiso de Drive: activa la API de Drive en Google Cloud y acepta el permiso.');if(!r.ok)throw Error('Drive respondió '+r.status);return r};
 const derr=e=>{dmsg='Drive: '+(e.message==='Failed to fetch'?'sin conexión.':e.message);gb();resumen()};
 async function dfind(){const r=await fetch(DR+'?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent("name='"+DN+"' and trashed=false"),{headers:dh()}).then(dchk),j=await r.json();return j.files&&j.files[0]?j.files[0].id:null}
 async function dpush(){if(!gtok)return;if(!S.mod)S.mod=Date.now();const m=S.mod,body=JSON.stringify(S);
@@ -201,7 +203,7 @@ function dq(){if(!gtok||!dok)return;clearTimeout(dt);dt=setTimeout(()=>dpush().t
 async function sincronizar(){gb();try{await dsyncNow()}catch(e){dok=false;dmsg='Drive: '+(e.message==='Failed to fetch'?'sin conexión.':e.message)}gb();resumen();await gfetch()}
 function conectar(){if(!web())return cmsg('Abre el panel desde http://localhost:8000 para conectar (mira «Configurar la conexión»).',1);if(!gidv())return cmsg('Falta el Client ID de Google (mira «Configurar la conexión»).',1);
  if(!(window.google&&google.accounts)){cmsg('Cargando Google… pulsa Conectar otra vez en un momento.');gsi().catch(()=>cmsg('No se pudo cargar Google. ¿Sin internet?',1));return}
- tc=tc||google.accounts.oauth2.initTokenClient({client_id:gidv(),scope:'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/drive.appdata',callback:r=>{if(r.error)return cmsg('No se pudo conectar: '+r.error,1);gtok=r.access_token;sincronizar()}});tc.requestAccessToken()}
+ tc=tc||google.accounts.oauth2.initTokenClient({client_id:gidv(),scope:'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/drive.appdata',callback:r=>{if(r.error)return cmsg('No se pudo conectar: '+r.error,1);setTok(r.access_token,r.expires_in);try{localStorage.setItem('panel-conn','1')}catch(x){}sincronizar()}});tc.requestAccessToken()}
 function cal(){const C=S.cal,hoy=TD(),ev=d=>C.evs.filter(e=>vis(e)&&e.s<=d&&d<=e.f).sort((a,b)=>a.h.localeCompare(b.h)),fm=d=>d.slice(8)+'/'+d.slice(5,7),
  row=e=>`<div class="row"><span class="mut hh">${e.h||'día'}</span><div class="g">${esc(e.t)}${e.c?` <span class="mut">· ${esc(e.c)}</span>`:''}</div><button data-a="c2t" data-id="${esc(e.id)}" title="Crea una tarea y lo oculta aquí. No cambia Google">→ Tarea</button><button class="x" data-a="cox" data-id="${esc(e.id)}" aria-label="Ocultar ${esc(e.t)} del panel (no se borra de Google)">×</button></div>`;let body='';
  if(C.vista==='lista'){let n=0;for(let i=0;i<14;i++){const d=dk(addD(new Date(),i)),L=ev(d);if(L.length){n++;body+=`<div class="mut dh ${i?'':'late'}">${['dom','lun','mar','mié','jue','vie','sáb'][new Date(d+'T12:00').getDay()]} ${fm(d)}${i?'':' · hoy'}</div>`+L.map(row).join('')}}if(!n)body='<p class="mut">Sin eventos en los próximos 14 días.</p>'}
@@ -303,7 +305,7 @@ setInterval(nuevoDia,6e4);
 document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.form');if(e.key==='Enter'&&f&&e.target.tagName==='INPUT'&&!e.target.closest('dialog')){const b=f.querySelector('button.p')||f.querySelector('button');if(b)b.click()}});
 if(web()&&gidv())gsi().catch(()=>0);
 if('serviceWorker' in navigator&&web())navigator.serviceWorker.register('sw.js').catch(()=>0);
-all();
+all();if(gtok)sincronizar();
 </script>
 </body>
 </html>
