@@ -50,7 +50,7 @@ h2{font:400 22px var(--serif);margin:0 0 10px;display:flex;flex-wrap:wrap;justif
 .cd{aspect-ratio:1;min-height:36px;padding:2px;border-radius:10px;position:relative;display:flex;justify-content:center}.cd i{position:absolute;bottom:2px;left:0;right:0;font-style:normal;font-size:10px;font-weight:700;color:var(--acc)}
 .cd.sel{background:var(--acc);color:var(--bg);border-color:var(--acc)}.cd.sel i{color:inherit}.cd.t{border:2px solid var(--acc)}code{font-size:12px}ol{padding-left:18px}
 .tabs{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}.tabs a{padding:7px 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:inherit;background:var(--card)}.tabs a[aria-current=page]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
-[hidden]{display:none!important}#t-fei{grid-column:1/-1}.btn{display:inline-block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:inherit}.btn:hover{border-color:var(--acc)}
+[hidden]{display:none!important}#t-fei,#t-tre{grid-column:1/-1}.chip{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:0 7px;margin-left:4px;color:var(--mute)}.btn{display:inline-block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:inherit}.btn:hover{border-color:var(--acc)}
 .feina{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}.fl{display:flex;gap:12px;flex-wrap:wrap;width:100%}.fl label{display:flex;gap:4px;align-items:center}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(560px,94vw)}dialog::backdrop{background:#0008}
 textarea{width:100%;height:200px;font:12px ui-monospace,monospace}
@@ -79,7 +79,7 @@ footer{margin-top:20px;color:var(--mute);font-size:13px}.msg{color:var(--warn);f
 <div id="v-tres" hidden>
 <div id="tav"></div>
 <div class="strip" id="tstrip"></div>
-<div class="grid"><section id="t-rev" aria-label="Revisió fixa"></section><section id="t-lnk" aria-label="Enllaços"></section><section id="t-fei" aria-label="Feines"></section></div>
+<div class="grid"><section id="t-rev" aria-label="Revisió fixa"></section><section id="t-lnk" aria-label="Enllaços"></section><section id="t-tre" aria-label="Trello"></section><section id="t-fei" aria-label="Feines"></section></div>
 </div>
 <footer id="foot"></footer>
 </main>
@@ -102,7 +102,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const TD=()=>dk(new Date()),uid=()=>Math.random().toString(36).slice(2,9),f1=(n,d=0)=>Number(n).toLocaleString('es-ES',{maximumFractionDigits:d});
 const DIAS=['L','M','X','J','V','S','D'];
-const def=()=>({v:1,nombre:'Roger',tema:'auto',exportado:null,tareas:[],entrenos:[],metaEnt:3,tres:{ini:TD(),rev:{},links:[],feines:[]},
+const def=()=>({v:1,nombre:'Roger',tema:'auto',exportado:null,tareas:[],entrenos:[],metaEnt:3,tres:{ini:TD(),rev:{},links:[],feines:[],tk:{key:'',token:'',board:''},tr:{mine:true,cols:{},imp:{},cache:{t:0,me:{id:'',n:''},lists:[],cards:[]}}},
  habitos:['Dormir antes de las 23:30','Leer 20 minutos','Entrenar','Móvil fuera de la cama'].map(n=>({id:uid(),n,d:{}})),
  dinero:{pres:{Comida:300,Casa:600,Transporte:80,Ocio:150,Otros:100},gastos:[]},
  
@@ -113,7 +113,12 @@ function normTres(o){o=o&&typeof o==='object'?o:{};const ok=u=>/^https?:\/\//i.t
  Object.entries(o.rev&&typeof o.rev==='object'?o.rev:{}).forEach(([d,R])=>{if(/^\d{4}-\d\d-\d\d$/.test(d)&&R&&typeof R==='object')rv[d]=Object.fromEntries(Object.entries(R).filter(([k,v])=>v===0||v===1))});
  return{ini:str(o.ini)?o.ini:TD(),rev:rv,
  links:(Array.isArray(o.links)?o.links:[]).filter(l=>l&&str(l.u)&&ok(l.u)).map(l=>({id:String(l.id||uid()),n:String(l.n||'Enllaç'),u:l.u})),
- feines:(Array.isArray(o.feines)?o.feines:[]).filter(x=>x&&str(x.id)&&str(x.n)).map(x=>({id:x.id,tipus:str(x.tipus)?x.tipus:'',tl:str(x.tl)?x.tl:'',n:x.n,f:str(x.f)?x.f:TD(),u:str(x.u)&&ok(x.u)?x.u:'',pas:(Array.isArray(x.pas)?x.pas:[]).filter(p=>p&&str(p.t)).map(p=>({t:p.t,o:p.o?1:0,st:[1,2].includes(p.st)?p.st:0}))}))}}
+ feines:(Array.isArray(o.feines)?o.feines:[]).filter(x=>x&&str(x.id)&&str(x.n)).map(x=>({id:x.id,tipus:str(x.tipus)?x.tipus:'',tl:str(x.tl)?x.tl:'',n:x.n,f:str(x.f)?x.f:TD(),u:str(x.u)&&ok(x.u)?x.u:'',pas:(Array.isArray(x.pas)?x.pas:[]).filter(p=>p&&str(p.t)).map(p=>({t:p.t,o:p.o?1:0,st:[1,2].includes(p.st)?p.st:0}))})),
+ tk:(()=>{const k=o.tk&&typeof o.tk==='object'?o.tk:{},a=x=>str(x)&&/^[A-Za-z0-9_-]{4,300}$/.test(x)?x:'';return{key:a(k.key),token:a(k.token),board:a(k.board)}})(),
+ tr:(()=>{const t=o.tr&&typeof o.tr==='object'?o.tr:{},c=t.cache&&typeof t.cache==='object'?t.cache:{},bo=x=>x&&typeof x==='object'?x:{},tu=u=>str(u)&&/^https:\/\/trello\.com\//.test(u)?u:'';
+  return{mine:t.mine!==false,cols:Object.fromEntries(Object.entries(bo(t.cols)).filter(([k,v])=>v===1)),imp:Object.fromEntries(Object.entries(bo(t.imp)).filter(([k,v])=>str(v))),
+  cache:{t:+c.t||0,me:{id:c.me&&str(c.me.id)?c.me.id:'',n:c.me&&str(c.me.n)?c.me.n:''},lists:(Array.isArray(c.lists)?c.lists:[]).filter(l=>l&&str(l.id)&&str(l.n)).map(l=>({id:l.id,n:l.n})),
+  cards:(Array.isArray(c.cards)?c.cards:[]).filter(x=>x&&str(x.id)&&str(x.n)&&str(x.l)).map(x=>({id:x.id,n:x.n,l:x.l,due:str(x.due)?x.due:'',dc:!!x.dc,u:tu(x.u),mi:!!x.mi,lb:(Array.isArray(x.lb)?x.lb:[]).filter(str),cl:(Array.isArray(x.cl)?x.cl:[]).filter(k=>k&&str(k.n)).map(k=>({n:k.n,it:(Array.isArray(k.it)?k.it:[]).filter(i=>i&&str(i.n)).map(i=>({n:i.n,ok:!!i.ok}))}))}))}}})()}}
 const norm=o=>{const D=def(),r={...D,...o};r.dinero={...D.dinero,...o.dinero};r.sueno={...D.sueno,...o.sueno};r.lectura={...D.lectura,...o.lectura};['habitos','tareas','entrenos'].forEach(k=>{if(!Array.isArray(r[k]))r[k]=[]});
  r.sueno.meta=+r.sueno.meta||8;r.lectura.meta=+r.lectura.meta||20;r.metaEnt=+r.metaEnt||3;if(!['auto','light','dark'].includes(r.tema))r.tema='auto';r.nombre=str(r.nombre)?r.nombre:'';r.mod=+r.mod||0;
  r.habitos=r.habitos.filter(h=>h&&str(h.id)&&str(h.n)).map(h=>({...h,d:h.d&&typeof h.d==='object'?h.d:{}}));
@@ -265,6 +270,7 @@ function tema(){document.documentElement.dataset.t=S.tema==='auto'?'':S.tema;$('
 // ================= TRESORERIA (segona pàgina del mateix panell) =================
 const TR=(()=>{
 const DS=['dg','dl','dm','dc','dj','dv','ds'],okU=u=>/^https?:\/\//i.test(u),fm=d=>d.slice(8)+'/'+d.slice(5,7),lab=d=>DS[new Date(d+'T12:00').getDay()]+' '+fm(d),tr=()=>S.tres;
+let pre={},pend=null;
 const TF=['Si falta cobrament: moure la targeta de Trello a «Pendent pagaments externs»',1];
 const T={ajunt:{n:'Actuació nova de l’Ajuntament',p:[['Actualitzar Trello'],['Fer el pressupost i enviar el PDF al correu de contacte'],['L’Ajuntament dona un expedient'],['Fer la factura amb aquest expedient'],['Pujar la factura al B2BRouter'],['Fer seguiment'],['Tenir la factura dels músics i pagar'],TF]},
  act:{n:'Actuació',flags:{mus:'Músics',rem:'Remunerada',des:'Despesa'}},
@@ -298,15 +304,43 @@ function fei(){const o=tr().feines.filter(x=>!done(x)).sort((a,b)=>a.f.localeCom
  tit=x=>esc(x.tl||(T[x.tipus]?T[x.tipus].n:x.tipus)),
  item=x=>{const a=age(x);return`<div class="feina"><div class="row"><div class="g"><b>${esc(x.n)}</b><div class="mut">${tit(x)} · ${fm(x.f)} · <span class="${a>7?'late':''}">${a?`fa ${a} dies`:'avui'}</span> · ${x.pas.filter(p=>p.st).length}/${x.pas.length}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">Trello</a>`:''}</div></div><button class="x" data-a="T:fx" data-id="${x.id}" aria-label="Esborrar ${esc(x.n)}">×</button></div>${x.pas.map((p,i)=>step(x,p,i)).join('')}<div class="form"><input id="tt-cp${x.id}" placeholder="Afegir un pas…" aria-label="Pas extra per a ${esc(x.n)}"><button data-a="T:fp" data-id="${x.id}">Afegeix</button></div></div>`};
  $('#t-fei').innerHTML=`<h2>Feines pendents <span class="mut">${o.length}</span></h2>`+(o.length?o.map(item).join(''):'<p class="mut">Cap feina pendent. Quan arribi alguna cosa nova, apunta-la aquí sota.</p>')+
- `<div class="form"><select id="tt-ft" aria-label="Tipus de feina">${Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('')}</select><input id="tt-fn" placeholder="Nom (soci, actuació, factura…)" aria-label="Nom de la feina"><input id="tt-fu" placeholder="Enllaç de la targeta de Trello (opcional)" aria-label="Enllaç de Trello" inputmode="url">
- <div class="fl" id="tt-fl">${Object.entries(T.act.flags).map(([k,v])=>`<label><input type="checkbox" id="tt-fl-${k}">${v}</label>`).join('')}<span class="mut">(si és actuació: marca què hi ha)</span></div><button class="p" data-a="T:fa">Apunta la feina</button></div><p class="msg" id="tt-fm" role="status"></p>`+
+ `<div class="form"><select id="tt-ft" aria-label="Tipus de feina">${Object.entries(T).map(([k,v])=>`<option value="${k}" ${pre.tp===k?'selected':''}>${esc(v.n)}</option>`).join('')}${pend&&pend.cl.length?`<option value="trello" ${pre.tp==='trello'?'selected':''}>Passos de la llista de la targeta</option>`:''}</select><input id="tt-fn" value="${esc(pre.n||'')}" placeholder="Nom (soci, actuació, factura…)" aria-label="Nom de la feina"><input id="tt-fu" value="${esc(pre.u||'')}" placeholder="Enllaç de la targeta de Trello (opcional)" aria-label="Enllaç de Trello" inputmode="url">
+ <div class="fl" id="tt-fl" ${(pre.tp||'ajunt')!=='act'?'hidden':''}>${Object.entries(T.act.flags).map(([k,v])=>`<label><input type="checkbox" id="tt-fl-${k}">${v}</label>`).join('')}<span class="mut">(si és actuació: marca què hi ha)</span></div><button class="p" data-a="T:fa">Apunta la feina</button></div><p class="msg" id="tt-fm" role="status"></p>`+
  (dn.length?`<details><summary>Completades (${dn.length})</summary>${dn.map(x=>`<div class="row mut"><span class="g done">${esc(x.n)} · ${tit(x)} · ${fm(x.f)}</span><button data-a="T:fr" data-id="${x.id}">Reobre</button><button class="x" data-a="T:fx" data-id="${x.id}" aria-label="Esborrar ${esc(x.n)}">×</button></div>`).join('')}</details>`:'')}
 function resumen(){if(!$('#tstrip'))return;const c=sched(),R=tr().rev[c]||{},ok=revOk(c),pend=nodes(R).filter(x=>!sat(R,x)).length,o=tr().feines.filter(x=>!done(x)),ps=o.reduce((n,x)=>n+x.pas.filter(p=>!p.st).length,0),old=o.length?Math.max(...o.map(age)):0,
  it=(h,b,sb,w,k)=>`<a class="st ${w}" href="#${h}"><small>${k}</small><b>${b}</b><span>${sb}</span></a>`;
- $('#tstrip').innerHTML=it('t-fei',o.length,o.length?(old>7?`La més antiga: fa ${old} dies`:'Al dia'):'Res pendent',old>7?'warn':o.length?'':'ok','Feines obertes')+it('t-fei',ps,ps?'Passos per fer':'Tot fet',ps?'':'ok','Passos')+it('t-rev',ok?'Feta':c===TD()?'Avui':'Pendent',ok?`Propera ${lab(nextSched())}`:`Falten ${pend} passos`,ok?'ok':c===TD()?'':'warn','Revisió fixa');
+ $('#tstrip').innerHTML=it('t-fei',o.length,o.length?(old>7?`La més antiga: fa ${old} dies`:'Al dia'):'Res pendent',old>7?'warn':o.length?'':'ok','Feines obertes')+it('t-fei',ps,ps?'Passos per fer':'Tot fet',ps?'':'ok','Passos')+it('t-rev',ok?'Feta':c===TD()?'Avui':'Pendent',ok?`Propera ${lab(nextSched())}`:`Falten ${pend} passos`,ok?'ok':c===TD()?'':'warn','Revisió fixa')+(tcfg()&&tr().tr.cache.t?it('t-tre',tr().tr.cache.cards.filter(visC).length,tr().tr.mine?'on ets membre':'de totes les columnes','','Targetes de Trello'):'');
  const u=[];if(!ok)u.push({t:c===TD()?'Avui toca la revisió fixa':`Revisió fixa pendent des de ${lab(c)}`,h:'t-rev',l:c!==TD()});o.filter(x=>age(x)>7).sort((a,b)=>a.f.localeCompare(b.f)).slice(0,4).forEach(x=>u.push({t:`${x.n} · fa ${age(x)} dies`,h:'t-fei',l:1}));
  $('#tav').innerHTML=u.length?`<div class="aviso"><b>Pendent</b>${u.map(x=>`<a href="#${x.h}"><span class="${x.l?'late':''}">${esc(x.t)}</span></a>`).join('')}</div>`:'';
  if(view==='tres'){const n=o.length+(ok?0:1);document.title=(n?`(${n}) `:'')+'Tresoreria'}}
+
+// ---- Trello (només lectura): columnes i targetes
+const TRL='https://api.trello.com/1',tcfg=()=>{const k=tr().tk;return k.key&&k.token&&k.board?k:null};
+const tmsg=(m,bad)=>{const e=$('#tt-tm');if(e){e.style.color=bad?'var(--warn)':'var(--ok)';e.textContent=m}};
+async function tget(path,q){const k=tcfg();if(!k)throw Error('Falta configurar Trello.');const r=await fetch(TRL+path+'?'+new URLSearchParams({...q,key:k.key,token:k.token}));
+ if(r.status===401||r.status===400)throw Error('Trello ha rebutjat la clau o el permís. Revisa’ls.');if(r.status===404)throw Error('No trobo aquest tauler. Revisa l’adreça.');if(!r.ok)throw Error('Trello ha respost '+r.status);return r.json()}
+async function trefresh(){if(!tcfg())return;tmsg('Carregant targetes…');
+ try{const b=tr().tk.board,[L,C,M]=await Promise.all([tget('/boards/'+b+'/lists',{filter:'open',fields:'name'}),tget('/boards/'+b+'/cards',{filter:'open',fields:'name,idList,due,dueComplete,labels,shortUrl,idMembers',checklists:'all'}),tget('/members/me',{fields:'id,fullName'})]);
+  tr().tr.cache=normTres({tr:{cache:{t:Date.now(),me:{id:String(M.id),n:String(M.fullName||'')},lists:L.map(l=>({id:String(l.id),n:String(l.name)})),cards:C.map(c=>({id:String(c.id),n:String(c.name),l:String(c.idList),due:typeof c.due==='string'?c.due.slice(0,10):'',dc:!!c.dueComplete,u:c.shortUrl,mi:Array.isArray(c.idMembers)&&c.idMembers.includes(M.id),lb:(c.labels||[]).map(x=>String(x.name||x.color||'')).filter(Boolean),cl:(c.checklists||[]).map(k=>({n:String(k.name),it:(k.checkItems||[]).map(i=>({n:String(i.name),ok:i.state==='complete'}))}))}))}}}).tr.cache;
+  save();tre();resumen();tmsg('Targetes actualitzades ('+new Date().toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})+').',0)}
+ catch(e){tmsg(e.message==='Failed to fetch'?'No s’ha pogut contactar amb Trello. Comprova la connexió i que l’origen de la web estigui permès a la clau.':e.message,1)}}
+const boardId=u=>{const m=String(u).match(/trello\.com\/b\/([A-Za-z0-9]+)/);return m?m[1]:/^[A-Za-z0-9]{6,40}$/.test(String(u).trim())?String(u).trim():''};
+const guess=c=>{const x=(c.n+' '+c.lb.join(' ')).toLowerCase();return c.cl.length?'trello':/ajuntament/.test(x)?'ajunt':/soci|quota/.test(x)?'soci':/factura/.test(x)?'factura':/transfer/.test(x)?'transf':/comptabilitat/.test(x)?'diners':'act'};
+const dueTxt=c=>{if(!c.due)return'';const d=Math.round((new Date(c.due+'T00:00')-new Date(TD()+'T00:00'))/864e5);return`<span class="${d<0&&!c.dc?'late':''}">${c.dc?'fet':d<0?`vençuda fa ${-d} d`:d===0?'avui':`en ${d} d`} (${fm(c.due)})</span>`};
+const visC=c=>{const T2=tr().tr;return !T2.imp[c.id]&&(!T2.mine||c.mi)&&(!Object.keys(T2.cols).length||T2.cols[c.l])};
+function tre(){const k=tr().tk,T2=tr().tr,ca=T2.cache,cfg=tcfg();let h=`<h2>Trello <span class="row">${cfg?`<button data-a="T:tref">↻ Actualitza</button><button class="x" data-a="T:tdel" aria-label="Treu la connexió amb Trello">×</button>`:''}</span></h2>`;
+ if(!cfg){h+=`<p class="mut">Connecta el teu tauler de Trello (només lectura) per veure aquí les targetes de les columnes de tresoreria i convertir-les en feines.</p>
+  <div class="form"><input id="tt-tb" placeholder="Adreça del tauler (https://trello.com/b/…)" aria-label="Adreça del tauler" value="${k.board?esc(k.board):''}" inputmode="url"><input id="tt-tk" placeholder="Clau d’API de Trello" aria-label="Clau d’API" autocomplete="off" value="${esc(k.key)}"><input id="tt-tt" type="password" placeholder="Permís (token)" aria-label="Permís de Trello" autocomplete="off"><button class="p" data-a="T:tsave">Desa</button></div>
+  ${k.key&&!k.token?`<p class="mut">Clau desada. Ara <a target="_blank" rel="noopener noreferrer" href="https://trello.com/1/authorize?expiration=never&name=Panell%20Tresoreria&scope=read&response_type=token&key=${esc(k.key)}">obre aquest enllaç</a>, accepta el permís de lectura i copia el codi que et dona Trello al camp «Permís».</p>`:''}
+  <details><summary>Com aconseguir la clau i el permís</summary><ol class="mut"><li>Entra a trello.com/power-ups/admin i crea un Power-Up nou (nom qualsevol).</li><li>A la secció «API key» genera una clau i copia-la. Afegeix <code>${esc(location.origin)}</code> als orígens permesos de la clau.</li><li>Enganxa aquí la clau i desa. Sortirà un enllaç per obtenir el permís (de només lectura). Copia el codi al camp «Permís» i desa.</li></ol><p class="mut">Els noms exactes dels menús de Trello poden variar una mica. No enviïs mai la clau ni el permís a ningú.</p></details>`}
+ else{const ls=ca.lists,nc=Object.keys(T2.cols).length,card=c=>`<div class="row"><div class="g">${c.u?`<a href="${esc(c.u)}" target="_blank" rel="noopener noreferrer">${esc(c.n)}</a>`:esc(c.n)}${c.lb.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}${c.cl.length?`<span class="chip">${c.cl.reduce((n,x)=>n+x.it.length,0)} passos</span>`:''}${c.due?`<div class="mut">${dueTxt(c)}</div>`:''}</div><button data-a="T:tcard" data-id="${esc(c.id)}">→ Feina</button></div>`;
+  h+=`<p class="mut">${ca.t?'Última lectura: '+new Date(ca.t).toLocaleString('ca-ES',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'.':'Encara no s’han carregat targetes: prem «Actualitza».'}</p><p class="msg" id="tt-tm" role="status"></p>
+  <label class="row"><input type="checkbox" data-a="T:tmine" ${T2.mine?'checked':''}> <span class="g">Només les targetes on sóc membre${ca.me.n?' ('+esc(ca.me.n)+')':''}</span></label>
+  <details><summary>Filtrar per columnes (${nc?nc+' triades':'totes'})</summary>${ls.map(l=>`<label class="row"><input type="checkbox" data-a="T:tcol" data-id="${esc(l.id)}" ${T2.cols[l.id]?'checked':''}> <span class="g">${esc(l.n)}</span></label>`).join('')||'<p class="mut">Prem «Actualitza» per carregar les columnes.</p>'}</details>`+
+  (ls.map(l=>{const cs=ca.cards.filter(c=>c.l===l.id&&visC(c));return cs.length?`<div class="mut dh" style="margin:10px 0 2px;font-weight:600">${esc(l.n)} · ${cs.length}</div>`+cs.map(card).join(''):''}).join('')||`<p class="mut">${ca.t?'Cap targeta amb aquests filtres.':''}</p>`)+
+  (()=>{const im=ca.cards.filter(c=>T2.imp[c.id]&&(!T2.mine||c.mi)&&(!nc||T2.cols[c.l]));return im.length?`<details><summary>Ja convertides en feina (${im.length})</summary>${im.map(c=>`<div class="row mut"><span class="g done">${esc(c.n)}</span><button data-a="T:trst" data-id="${esc(c.id)}">Torna a mostrar</button></div>`).join('')}</details>`:''})()}
+ $('#t-tre').innerHTML=h}
+function tauto(){if(tcfg()&&navigator.onLine!==false&&(Date.now()-tr().tr.cache.t>6e5||!tr().tr.cache.me.id))trefresh()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a^="T:"]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;const a=b.dataset.a.slice(2),id=b.dataset.id,v=s=>$(s).value.trim(),t=tr(),F=()=>t.feines.find(x=>x.id===id),msg=(i,m)=>{const el=$('#'+i);if(el)el.textContent=m};
  if(a==='rt'){const c=sched(),R=t.rev[c]=t.rev[c]||{},k=b.dataset.k;if(R[k]===1)delete R[k];else R[k]=1;rev()}
  else if(a==='rq'){const c=sched(),R=t.rev[c]=t.rev[c]||{},k=b.dataset.k,x=+b.dataset.v;if(R[k]===x)delete R[k];else R[k]=x;rev()}
@@ -316,22 +350,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a^="T:"]')
  else if(a==='fx'){if(confirm('Vols esborrar aquesta feina?')){t.feines=t.feines.filter(x=>x.id!==id);fei()}}
  else if(a==='fp'){const x=v('#tt-cp'+id);if(x){F().pas.push({t:x,o:0,st:0});fei();$('#tt-cp'+id).focus()}}
  else if(a==='fa'){const tp=$('#tt-ft').value,n=v('#tt-fn'),u=v('#tt-fu');if(!n){$('#tt-fn').focus();return}if(u&&!okU(u)){msg('tt-fm','L’enllaç ha de començar per http:// o https://');return}
-  let pas,tl=T[tp].n;if(tp==='act'){const f=Object.keys(T.act.flags).filter(k=>$('#tt-fl-'+k).checked);pas=f.length?f.flatMap(k=>AP[k]).concat([TF]):[['Sense despesa: no cal fer res (confirma que no hi ha cap despesa)']];tl+=f.length?' · '+f.map(k=>T.act.flags[k].toLowerCase()).join(', '):' · sense despesa'}else pas=T[tp].p;
-  t.feines.push({id:uid(),tipus:tp,tl,n,f:TD(),u,pas:pas.map(([x,o])=>({t:x,o:o?1:0,st:0}))});fei();$('#tt-fn').focus()}
+  let pas,tl=(T[tp]||{n:'Targeta de Trello'}).n;if(tp==='trello'){if(!pend||!pend.cl.length){msg('tt-fm','Aquesta targeta no té llistes de passos.');return}pas=pend.cl.flatMap(k=>k.it.map(i=>[i.n,0,i.ok]))}else if(tp==='act'){const f=Object.keys(T.act.flags).filter(k=>$('#tt-fl-'+k).checked);pas=f.length?f.flatMap(k=>AP[k]).concat([TF]):[['Sense despesa: no cal fer res (confirma que no hi ha cap despesa)']];tl+=f.length?' · '+f.map(k=>T.act.flags[k].toLowerCase()).join(', '):' · sense despesa'}else pas=T[tp].p;
+  const fid=uid();t.feines.push({id:fid,tipus:tp,tl,n,f:TD(),u,pas:pas.map(([x,o,d])=>({t:x,o:o?1:0,st:d?1:0}))});if(pend)t.tr.imp[pend.id]=fid;pend=null;pre={};fei();tre();$('#tt-fn').focus()}
  else if(a==='la'){const n=v('#tt-ln'),u=v('#tt-lu');if(!n||!u){msg('tt-lm','Escriu el nom i l’adreça.');return}if(!okU(u)){msg('tt-lm','L’adreça ha de començar per http:// o https://');return}t.links.push({id:uid(),n,u});lnk()}
  else if(a==='lx'){t.links=t.links.filter(l=>l.id!==id);lnk()}
+ else if(a==='tsave'){const bd=v('#tt-tb'),ky=v('#tt-tk'),tk=v('#tt-tt');if(bd&&!boardId(bd)){tmsg('L’adreça del tauler ha de ser de la forma https://trello.com/b/…',1);return}if(ky&&!/^[A-Za-z0-9_-]{4,300}$/.test(ky)||tk&&!/^[A-Za-z0-9_-]{4,300}$/.test(tk)){tmsg('La clau o el permís no semblen vàlids.',1);return}
+  if(bd)t.tk.board=boardId(bd);if(ky)t.tk.key=ky;if(tk)t.tk.token=tk;tre();save();resumen();if(tcfg())trefresh();return}
+ else if(a==='tdel'){if(confirm('Vols treure la connexió amb Trello d’aquest panell (a tots els dispositius)?')){t.tk={key:'',token:'',board:''};t.tr.cache={t:0,me:{id:'',n:''},lists:[],cards:[]};tre()}}
+ else if(a==='tref'){trefresh();return}
+ else if(a==='tcard'){const c=t.tr.cache.cards.find(x=>x.id===id);if(c){pend=c;pre={n:c.n,u:c.u,tp:guess(c)};fei();const f=$('#tt-fn');if(f){f.scrollIntoView&&f.scrollIntoView({block:'center'});f.focus()}}return}
+ else if(a==='trst'){delete t.tr.imp[id];tre()}
  else return;save();resumen()});
-document.addEventListener('change',e=>{if(e.target.id==='tt-ft')$('#tt-fl').hidden=e.target.value!=='act'});
-return{all(){rev();lnk();fei()},resumen}})();
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='tt-ft')$('#tt-fl').hidden=el.value!=='act';else if(el.dataset&&el.dataset.a==='T:tmine'){tr().tr.mine=el.checked;tre();save();resumen()}else if(el.dataset&&el.dataset.a==='T:tcol'){if(el.checked)tr().tr.cols[el.dataset.id]=1;else delete tr().tr.cols[el.dataset.id];tre();save();resumen()}});
+return{all(){rev();lnk();tre();fei()},resumen,auto:tauto}})();
 let view='vida';
 function route(sc){const h=location.hash;view=(h==='#tresoreria'||h.startsWith('#t-'))?'tres':'vida';$('#v-vida').hidden=view!=='vida';$('#v-tres').hidden=view!=='tres';
  $('#tb-vida').setAttribute('aria-current',view==='vida'?'page':'false');$('#tb-tres').setAttribute('aria-current',view==='tres'?'page':'false');
- if(view==='tres')TR.resumen();else aviso();if(sc&&(h==='#tresoreria'||h==='#vida'||!h))scrollTo(0,0)}
+ if(view==='tres'){TR.resumen();TR.auto()}else aviso();if(sc&&(h==='#tresoreria'||h==='#vida'||!h))scrollTo(0,0)}
 addEventListener('hashchange',()=>route(1));
 function all(){tema();tar();cal();hab();din();sue();lec();ent();TR.all();resumen()}
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
-const json=()=>JSON.stringify(S,null,1);
-function imp(t){try{const o=JSON.parse(t);if(!o||!Array.isArray(o.habitos)||!o.dinero)throw 0;S=norm(o);save();all();$('#nom').value=S.nombre;$('#txt').value=json();$('#msg').textContent='';$('#msg').style.color='var(--ok)';$('#msg').textContent='Datos aplicados.'}catch(e){$('#msg').style.color='var(--warn)';$('#msg').textContent='Ese texto no es una copia válida del panel. Revisa que esté completo.'}}
+const json=()=>{const c=JSON.parse(JSON.stringify(S));if(c.tres)delete c.tres.tk;return JSON.stringify(c,null,1)};
+function imp(t){try{const o=JSON.parse(t);if(!o||!Array.isArray(o.habitos)||!o.dinero)throw 0;const tk0=S.tres&&S.tres.tk;S=norm(o);if(tk0&&tk0.key&&!S.tres.tk.key)S.tres.tk=tk0;save();all();$('#nom').value=S.nombre;$('#txt').value=json();$('#msg').textContent='';$('#msg').style.color='var(--ok)';$('#msg').textContent='Datos aplicados.'}catch(e){$('#msg').style.color='var(--warn)';$('#msg').textContent='Ese texto no es una copia válida del panel. Revisa que esté completo.'}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;const a=b.dataset.a,id=b.dataset.id,v=s=>$(s).value.trim();
  if(a==='hd'){const h=S.habitos.find(x=>x.id===id);h.d[b.dataset.d]?delete h.d[b.dataset.d]:h.d[b.dataset.d]=1;hab()}
  else if(a==='hx'){if(confirm('¿Borrar este hábito?')){S.habitos=S.habitos.filter(x=>x.id!==id);hab()}}
